@@ -8,15 +8,15 @@ public class FrontendController {
 
     @GetMapping
     public String index() {
-        return "index";
+        return "autovault-booking-system";
     }
 
-    @GetMapping("/success")
+    @GetMapping("/payment/success")
     public String success() {
         return "success";
     }
 
-    @GetMapping("/cancel")
+    @GetMapping("/payment/cancel")
     public String cancel() {
         return "cancel";
     }

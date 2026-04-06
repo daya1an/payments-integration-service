@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoVault - Premium Used Car Marketplace with Booking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&family=Newsreader:ital@0;1&display=swap" rel="stylesheet">
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0f172a;
+            --secondary: #1e293b;
+            --accent: #3b82f6;
+            --accent-light: #60a5fa;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --bg-light: #f8fafc;
+            --bg-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+        }
+
+        .admin-badge {
+            background: var(--warning);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            top: -100px;
+            right: -100px;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: rgba(16, 185, 129, 0.05);
+            border-radius: 50%;
+            bottom: -100px;
+            left: -100px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 2rem;
+            font-weight: 400;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Section */
+        .section {
+            padding: 4rem 0;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 3rem;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        /* Inventory Grid */
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .car-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .car-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            border-color: var(--accent);
+        }
+
+        .car-card.booked {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .car-image {
+            position: relative;
+            width: 100%;
+            height: 240px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 4rem;
+        }
+
+        .car-image.placeholder::after {
+            content: '🚗';
+            display: block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .car-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--accent);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        .car-badge.featured {
+            background: var(--warning);
+        }
+
+        .car-badge.booked-badge {
+            background: var(--danger);
+        }
+
+        .car-content {
+            padding: 1.5rem;
+        }
+
+        .car-header {
+            margin-bottom: 1rem;
+        }
+
+        .car-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .car-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .car-specs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .spec {
+            font-size: 0.85rem;
+        }
+
+        .spec-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .spec-value {
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .car-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .car-price {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .car-status {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.35rem 0.75rem;
+            border-radius: 4px;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .car-status.booked-status {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Sora', sans-serif;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-light);
+            color: var(--primary);
+            border: 1px solid var(--border);
+            width: 100%;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            width: auto;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-white);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--primary);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Sora', sans-serif;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-input[type="date"], .form-input[type="time"] {
+            cursor: pointer;
+        }
+
+        /* Two Column Layout */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-row .form-group {
+            margin-bottom: 0;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid rgba(59, 130, 246, 0.2);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 0.8s linear infinite;
+            margin: 1rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: var(--bg-white);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-input {
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'Sora', sans-serif;
+        }
+
+        /* Booking Info Box */
+        .booking-info {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--accent);
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+
+        .booking-info strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+        }
+
+        /* Advance Payment Info */
+        .payment-info {
+            background: rgba(245, 158, 11, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--warning);
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .payment-info .amount {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--warning);
+            margin-top: 0.5rem;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            background: var(--bg-white);
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .admin-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .admin-icon {
+            font-size: 2rem;
+        }
+
+        .bookings-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .bookings-table thead {
+            background: var(--bg-light);
+            border-bottom: 2px solid var(--border);
+        }
+
+        .bookings-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .bookings-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bookings-table tr:hover {
+            background: rgba(59, 130, 246, 0.02);
+        }
+
+        .booking-status {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .status-confirmed {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .status-cancelled {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--bg-white);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--primary);
+            color: white;
+            padding: 3rem 2rem;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 0.5rem;
+            transition: color 0.2s;
+        }
+
+        .footer-section a:hover {
+            color: white;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 2rem;
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .nav-links {
+                gap: 1rem;
+            }
+
+            .inventory-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .bookings-table {
+                font-size: 0.8rem;
+            }
+
+            .bookings-table th, .bookings-table td {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar">
+    <div class="navbar-container">
+        <div class="logo">Auto<span>Vault</span></div>
+        <ul class="nav-links">
+            <li><a href="#inventory">Inventory</a></li>
+            <li><a href="#admin">Admin Panel</a></li>
+            <li><a href="#contact">Contact</a></li>
+            <li><span class="admin-badge">🔑 Admin</span></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Premium Used Cars, Secure Bookings</h1>
+        <p>Book your vehicle with advance payment, reserve your date, and get instant Google Calendar confirmation</p>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="section">
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">250+</div>
+                <div class="stat-label">Vehicles Available</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">45K+</div>
+                <div class="stat-label">Happy Customers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">1200+</div>
+                <div class="stat-label">Active Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Verified Listings</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Inventory Section -->
+<section class="section" id="inventory">
+    <div class="container">
+        <h2 class="section-title">Featured Vehicles</h2>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <div class="filter-group">
+                <label class="filter-label">Brand</label>
+                <input type="text" class="filter-input" id="filterBrand" placeholder="e.g., Toyota">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Model</label>
+                <input type="text" class="filter-input" id="filterModel" placeholder="e.g., Camry">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Year Range</label>
+                <input type="number" class="filter-input" id="filterYear" placeholder="2020">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Max Price</label>
+                <input type="number" class="filter-input" id="filterPrice" placeholder="Max price">
+            </div>
+        </div>
+
+        <!-- Cars Grid -->
+        <div class="inventory-grid" id="inventoryGrid">
+            <!-- Cars will be populated by JavaScript -->
+        </div>
+    </div>
+</section>
+
+<!-- Admin Panel Section -->
+<section class="section" id="admin">
+    <div class="container">
+        <div class="admin-panel">
+            <div class="admin-header">
+                <span class="admin-icon">⚙️</span>
+                <div>
+                    <h2 style="color: var(--primary); margin-bottom: 0.25rem;">Admin Management Panel</h2>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Manage bookings, view status, and process refunds</p>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label class="filter-label">Filter Bookings by Status</label>
+                <select class="form-select" id="statusFilter" onchange="filterBookings()">
+                    <option value="">All Bookings</option>
+                    <option value="pending">Pending Payment</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="bookings-table">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Booking Date</th>
+                            <th>Advance Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsTableBody">
+                        <!-- Bookings will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border);">
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+                    ℹ️ When cancelling a booking, a refund will be automatically processed to the customer's original payment method via Stripe.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Booking Modal -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Book & Secure Vehicle</h2>
+            <button class="close-btn" onclick="closeBooking()">&times;</button>
+        </div>
+
+        <div class="alert alert-info" id="bookingInfo">
+            ℹ️ Pay advance to lock the vehicle. You'll receive a Google Calendar invite for your booking date/time.
+        </div>
+
+        <div class="alert alert-success" id="successAlert">
+            ✓ Booking confirmed! Redirecting to payment...
+        </div>
+        <div class="alert alert-error" id="errorAlert"></div>
+
+        <div id="bookingForm">
+            <!-- Vehicle Details -->
+            <div class="form-group">
+                <label class="form-label">Vehicle Details</label>
+                <div style="padding: 0.75rem; background: var(--bg-light); border-radius: 8px; border: 1px solid var(--border);">
+                    <div style="font-weight: 600; color: var(--primary); margin-bottom: 0.25rem;" id="selectedCarName"></div>
+                    <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                        Price: <span style="font-weight: 600; color: var(--accent);" id="selectedCarPrice"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advance Payment Section -->
+            <div class="payment-info">
+                <strong>Advance Payment Required</strong>
+                <p style="margin-bottom: 0.5rem;">10% of vehicle price to lock and secure your booking</p>
+                <div class="amount" id="advanceAmount">₹0</div>
+            </div>
+
+            <!-- Booking Date & Time -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Booking Date *</label>
+                    <input type="date" class="form-input" id="bookingDate" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Booking Time *</label>
+                    <input type="time" class="form-input" id="bookingTime" required>
+                </div>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" class="form-input" id="fullName" placeholder="John Doe" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Email Address *</label>
+                    <input type="email" class="form-input" id="emailAddress" placeholder="john@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number *</label>
+                    <input type="tel" class="form-input" id="phoneNumber" placeholder="+91 98765 43210" required>
+                </div>
+            </div>
+
+            <!-- Booking Summary -->
+            <div class="booking-info">
+                <strong>Booking Summary</strong>
+                <p>Vehicle will be marked as "Not For Sale" until your booking date.</p>
+                <p>Admin can cancel and process refund if needed.</p>
+                <p style="margin-top: 0.5rem; color: var(--success); font-weight: 600;">✓ Google Calendar invite will be sent automatically</p>
+            </div>
+
+            <button class="btn btn-primary" id="proceedBtn" onclick="proceedToBooking()">Proceed with Advance Payment</button>
+        </div>
+
+        <div id="processingSpinner" style="display: none;">
+            <div class="spinner"></div>
+            <p style="text-align: center; color: var(--text-secondary);">Processing your booking...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-section">
+            <h3>AutoVault</h3>
+            <p>Premium used cars with transparent pricing and secure bookings.</p>
+        </div>
+        <div class="footer-section">
+            <h3>Quick Links</h3>
+            <ul>
+                <li><a href="#inventory">Browse Inventory</a></li>
+                <li><a href="#">Sell Your Car</a></li>
+                <li><a href="#">Financing</a></li>
+                <li><a href="#">FAQ</a></li>
+            </ul>
+        </div>
+        <div class="footer-section">
+            <h3>Support</h3>
+            <ul>
+                <li><a href="#">Contact Us</a></li>
+                <li><a href="#">Help Center</a></li>
+                <li><a href="#">Privacy Policy</a></li>
+                <li><a href="#">Terms of Service</a></li>
+            </ul>
+        </div>
+        <div class="footer-section">
+            <h3>Follow Us</h3>
+            <ul>
+                <li><a href="#">Facebook</a></li>
+                <li><a href="#">Twitter</a></li>
+                <li><a href="#">Instagram</a></li>
+                <li><a href="#">LinkedIn</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; 2024 AutoVault. All rights reserved. | Secure payments powered by Stripe | Calendar integration via Google Calendar API</p>
+    </div>
+</footer>
+
+<script>
+    // Initialize Stripe
+    const stripe = Stripe("YOUR_STRIPE_PUBLISHABLE_KEY");
+
+    // Sample car inventory data
+    const carInventory = [
+        {
+            id: 1,
+            name: "Toyota Camry",
+            brand: "Toyota",
+            model: "Camry",
+            year: 2022,
+            price: 2500000,
+            mileage: "45,000 km",
+            transmission: "Automatic",
+            fuel: "Hybrid",
+            featured: true,
+            status: "available",
+            bookingStatus: null
+        },
+        {
+            id: 2,
+            name: "Honda Accord",
+            brand: "Honda",
+            model: "Accord",
+            year: 2021,
+            price: 2200000,
+            mileage: "52,000 km",
+            transmission: "Automatic",
+            fuel: "Petrol",
+            featured: false,
+            status: "available",
+            bookingStatus: null
+        },
+        {
+            id: 3,
+            name: "Hyundai Creta",
+            brand: "Hyundai",
+            model: "Creta",
+            year: 2023,
+            price: 1800000,
+            mileage: "28,000 km",
+            transmission: "Manual",
+            fuel: "Diesel",
+            featured: true,
+            status: "available",
+            bookingStatus: null
+        },
+        {
+            id: 4,
+            name: "Maruti Swift",
+            brand: "Maruti",
+            model: "Swift",
+            year: 2020,
+            price: 700000,
+            mileage: "78,000 km",
+            transmission: "Manual",
+            fuel: "Petrol",
+            featured: false,
+            status: "available",
+            bookingStatus: null
+        },
+        {
+            id: 5,
+            name: "Mahindra XUV700",
+            brand: "Mahindra",
+            model: "XUV700",
+            year: 2022,
+            price: 2000000,
+            mileage: "35,000 km",
+            transmission: "Automatic",
+            fuel: "Diesel",
+            featured: false,
+            status: "available",
+            bookingStatus: null
+        },
+        {
+            id: 6,
+            name: "Tata Nexon",
+            brand: "Tata",
+            model: "Nexon",
+            year: 2021,
+            price: 950000,
+            mileage: "48,000 km",
+            transmission: "Manual",
+            fuel: "Diesel",
+            featured: false,
+            status: "available",
+            bookingStatus: null
+        }
+    ];
+
+    // Sample bookings data (from backend)
+    let bookingsData = [
+        {
+            id: "BK001",
+            customerId: "CUST001",
+            customerName: "Rajesh Kumar",
+            customerEmail: "rajesh@example.com",
+            vehicleId: 1,
+            vehicleName: "Toyota Camry",
+            bookingDate: "2024-04-15",
+            bookingTime: "10:00",
+            advanceAmount: 250000,
+            status: "confirmed",
+            sessionId: "cs_test_123456",
+            paymentIntentId: "pi_test_789",
+            calendarEventId: "event123@google.com"
+        },
+        {
+            id: "BK002",
+            customerId: "CUST002",
+            customerName: "Priya Singh",
+            customerEmail: "priya@example.com",
+            vehicleId: 3,
+            vehicleName: "Hyundai Creta",
+            bookingDate: "2024-04-20",
+            bookingTime: "14:30",
+            advanceAmount: 180000,
+            status: "pending",
+            sessionId: "cs_test_654321",
+            paymentIntentId: null,
+            calendarEventId: null
+        }
+    ];
+
+    let currentSelectedCar = null;
+
+    // Format price in INR
+    function formatPrice(amount) {
+        return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount);
+    }
+
+    // Calculate advance amount (10% of vehicle price)
+    function calculateAdvanceAmount(price) {
+        return Math.round(price * 0.1);
+    }
+
+    // Render inventory
+    function renderInventory(cars = carInventory) {
+        const grid = document.getElementById('inventoryGrid');
+        grid.innerHTML = '';
+
+        cars.forEach(car => {
+            const isBooked = car.bookingStatus === 'confirmed';
+            const carCard = document.createElement('div');
+            carCard.className = `car-card ${isBooked ? 'booked' : ''}`;
+            carCard.innerHTML = `
+                <div class="car-image placeholder">
+                    ${isBooked ? '<div class="car-badge booked-badge">Not For Sale</div>' : 
+                      (car.featured ? '<div class="car-badge featured">Featured</div>' : '<div class="car-badge">Available</div>')}
+                </div>
+                <div class="car-content">
+                    <div class="car-header">
+                        <div class="car-title">${car.name}</div>
+                        <div class="car-subtitle">${car.year} | ${car.mileage}</div>
+                    </div>
+                    <div class="car-specs">
+                        <div class="spec">
+                            <span class="spec-label">Transmission</span>
+                            <span class="spec-value">${car.transmission}</span>
+                        </div>
+                        <div class="spec">
+                            <span class="spec-label">Fuel</span>
+                            <span class="spec-value">${car.fuel}</span>
+                        </div>
+                    </div>
+                    <div class="car-footer">
+                        <div class="car-price">${formatPrice(car.price)}</div>
+                        <div class="car-status ${isBooked ? 'booked-status' : ''}">${isBooked ? 'BOOKED' : 'AVAILABLE'}</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="openBooking(${car.id})" ${isBooked ? 'disabled' : ''}>
+                        ${isBooked ? 'Not Available' : 'Book Now'}
+                    </button>
+                </div>
+            `;
+            grid.appendChild(carCard);
+        });
+    }
+
+    // Filter cars
+    function filterCars() {
+        const brand = document.getElementById('filterBrand').value.toLowerCase();
+        const model = document.getElementById('filterModel').value.toLowerCase();
+        const year = document.getElementById('filterYear').value;
+        const maxPrice = document.getElementById('filterPrice').value;
+
+        const filtered = carInventory.filter(car => {
+            const matchBrand = brand === '' || car.brand.toLowerCase().includes(brand);
+            const matchModel = model === '' || car.model.toLowerCase().includes(model);
+            const matchYear = year === '' || car.year >= parseInt(year);
+            const matchPrice = maxPrice === '' || car.price <= parseInt(maxPrice);
+
+            return matchBrand && matchModel && matchYear && matchPrice;
+        });
+
+        renderInventory(filtered);
+    }
+
+    // Set minimum booking date (today + 3 days)
+    function setMinBookingDate() {
+        const dateInput = document.getElementById('bookingDate');
+        const today = new Date();
+        today.setDate(today.getDate() + 3);
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        dateInput.min = `${yyyy}-${mm}-${dd}`;
+    }
+
+    // Open booking modal
+    function openBooking(carId) {
+        const car = carInventory.find(c => c.id === carId);
+        if (!car || car.bookingStatus === 'confirmed') return;
+
+        currentSelectedCar = car;
+
+        document.getElementById('selectedCarName').textContent = car.name;
+        document.getElementById('selectedCarPrice').textContent = formatPrice(car.price);
+        
+        const advanceAmount = calculateAdvanceAmount(car.price);
+        document.getElementById('advanceAmount').textContent = formatPrice(advanceAmount);
+
+        setMinBookingDate();
+
+        document.getElementById('bookingModal').classList.add('active');
+        document.getElementById('bookingForm').style.display = 'block';
+        document.getElementById('processingSpinner').style.display = 'none';
+        document.getElementById('successAlert').classList.remove('show');
+        document.getElementById('errorAlert').classList.remove('show');
+    }
+
+    // Close booking modal
+    function closeBooking() {
+        document.getElementById('bookingModal').classList.remove('active');
+        currentSelectedCar = null;
+    }
+
+    // Proceed to booking
+    async function proceedToBooking() {
+        const fullName = document.getElementById('fullName').value.trim();
+        const email = document.getElementById('emailAddress').value.trim();
+        const phone = document.getElementById('phoneNumber').value.trim();
+        const bookingDate = document.getElementById('bookingDate').value;
+        const bookingTime = document.getElementById('bookingTime').value;
+
+        if (!fullName || !email || !phone || !bookingDate || !bookingTime) {
+            showError('Please fill in all required fields');
+            return;
+        }
+
+        if (!currentSelectedCar) {
+            showError('No car selected');
+            return;
+        }
+
+        document.getElementById('bookingForm').style.display = 'none';
+        document.getElementById('processingSpinner').style.display = 'block';
+
+        try {
+            const advanceAmount = calculateAdvanceAmount(currentSelectedCar.price);
+
+            const bookingRequest = {
+                vehicleId: currentSelectedCar.id,
+                vehicleName: currentSelectedCar.name,
+                customerName: fullName,
+                customerEmail: email,
+                customerPhone: phone,
+                bookingDate: bookingDate,
+                bookingTime: bookingTime,
+                advanceAmount: Math.round(advanceAmount / 100), // Convert to paise
+                totalVehiclePrice: currentSelectedCar.price,
+                currency: "INR"
+            };
+
+            const response = await fetch("/api/v1/stripe/book-vehicle", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(bookingRequest)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const stripeResponse = await response.json();
+
+            if (stripeResponse.status !== 'success') {
+                throw new Error(stripeResponse.message || 'Booking processing failed');
+            }
+
+            document.getElementById('processingSpinner').style.display = 'none';
+            document.getElementById('successAlert').classList.add('show');
+
+            setTimeout(() => {
+                window.location.href = stripeResponse.sessionUrl;
+            }, 1500);
+
+        } catch (error) {
+            console.error("Booking error:", error);
+            document.getElementById('bookingForm').style.display = 'block';
+            document.getElementById('processingSpinner').style.display = 'none';
+            showError("Booking processing failed. Please try again.");
+        }
+    }
+
+    // Render admin bookings table
+    function renderBookings(bookings = bookingsData) {
+        const tbody = document.getElementById('bookingsTableBody');
+        tbody.innerHTML = '';
+
+        bookings.forEach(booking => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${booking.id}</strong></td>
+                <td>${booking.customerName}</td>
+                <td>${booking.vehicleName}</td>
+                <td>${new Date(booking.bookingDate).toLocaleDateString('en-IN')}<br><small>${booking.bookingTime}</small></td>
+                <td>${formatPrice(booking.advanceAmount)}</td>
+                <td><span class="booking-status status-${booking.status}">${booking.status.toUpperCase()}</span></td>
+                <td>
+                    ${booking.status !== 'cancelled' ? `
+                        <button class="btn btn-danger" onclick="cancelBooking('${booking.id}', '${booking.paymentIntentId}')">Cancel & Refund</button>
+                    ` : 'N/A'}
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Filter bookings in admin panel
+    function filterBookings() {
+        const status = document.getElementById('statusFilter').value;
+        const filtered = status === '' ? bookingsData : bookingsData.filter(b => b.status === status);
+        renderBookings(filtered);
+    }
+
+    // Cancel booking and process refund
+    async function cancelBooking(bookingId, paymentIntentId) {
+        if (!confirm('Are you sure you want to cancel this booking? A refund will be issued immediately.')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/v1/stripe/cancel-booking/${bookingId}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    paymentIntentId: paymentIntentId
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                alert('✓ Booking cancelled and refund processed successfully!');
+                location.reload();
+            } else {
+                alert('✗ Failed to cancel booking: ' + result.message);
+            }
+
+        } catch (error) {
+            console.error("Cancellation error:", error);
+            alert('✗ Error processing cancellation. Please try again.');
+        }
+    }
+
+    // Show error message
+    function showError(message) {
+        const errorAlert = document.getElementById('errorAlert');
+        errorAlert.textContent = '✗ ' + message;
+        errorAlert.classList.add('show');
+    }
+
+    // Event listeners for filters
+    document.getElementById('filterBrand').addEventListener('input', filterCars);
+    document.getElementById('filterModel').addEventListener('input', filterCars);
+    document.getElementById('filterYear').addEventListener('input', filterCars);
+    document.getElementById('filterPrice').addEventListener('input', filterCars);
+
+    // Close modal when clicking outside
+    document.getElementById('bookingModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeBooking();
+        }
+    });
+
+    // Initial render
+    renderInventory();
+    renderBookings();
+</script>
+
+</body>
+</html>

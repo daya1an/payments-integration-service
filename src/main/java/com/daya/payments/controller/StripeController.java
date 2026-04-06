@@ -3,7 +3,6 @@ package com.daya.payments.controller;
 import com.daya.payments.dto.ProductPaymentRequest;
 import com.daya.payments.dto.StripeResponse;
 import com.daya.payments.service.StripeService;
-import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
